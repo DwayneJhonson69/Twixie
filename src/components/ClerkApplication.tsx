@@ -3,16 +3,20 @@ import { shadcn } from "@clerk/ui/themes";
 import "@clerk/ui/themes/shadcn.css";
 import App from "@/App";
 import { config, resolveClerkProxyUrl } from "@/lib/config";
+import { resolveAccountEntitlements } from "@/lib/entitlements";
 import type { AuthState } from "@/types";
 
 function ClerkAuthBridge() {
   const { isLoaded, isSignedIn, user } = useUser();
+  const entitlements = resolveAccountEntitlements(user?.publicMetadata);
 
   const auth: AuthState = {
     clerkEnabled: true,
     isLoaded,
     isSignedIn: Boolean(isSignedIn),
-    isPaid: user?.publicMetadata?.paid === true,
+    isPaid: entitlements.isPaid,
+    isUltra: entitlements.isUltra,
+    tier: entitlements.tier,
     userEmail: user?.primaryEmailAddress?.emailAddress ?? null,
     refreshAccess: user
       ? async () => {

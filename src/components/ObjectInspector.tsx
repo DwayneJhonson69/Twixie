@@ -1,4 +1,4 @@
-import { Download, Link2, ScanSearch } from "lucide-react";
+import { Download, Link2, Package, ScanSearch, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AssetRecord, BundleMetadata } from "@/types";
@@ -6,9 +6,12 @@ import type { AssetRecord, BundleMetadata } from "@/types";
 interface ObjectInspectorProps {
   asset: AssetRecord | null;
   bundle: BundleMetadata | null;
+  isUltra: boolean;
   formatBytes: (value: number) => string;
   onSelectDependency: (serializedFile: string, pathId: string | number | bigint) => void;
   onExportAsset: (asset: AssetRecord) => void;
+  onExportSpinePackage: (asset: AssetRecord) => void;
+  onOpenProPlans: () => void;
   mobileActive: boolean;
 }
 
@@ -28,11 +31,15 @@ function KeyValueList({ rows }: { rows: Array<[string, string]> }) {
 export function ObjectInspector({
   asset,
   bundle,
+  isUltra,
   formatBytes,
   onSelectDependency,
   onExportAsset,
+  onExportSpinePackage,
+  onOpenProPlans,
   mobileActive,
 }: ObjectInspectorProps) {
+  const isSpineSkeleton = Boolean(asset?.extracted && asset.previewData?.kind === "spine-skeleton");
   return (
     <aside
       id="inspector-pane"
@@ -75,10 +82,35 @@ export function ObjectInspector({
                 ]}
               />
               {asset.extracted && asset.exportBytes && (
-                <Button className="inspector-export" size="sm" onClick={() => onExportAsset(asset)}>
-                  <Download aria-hidden="true" />
-                  Export .{asset.extension || "bin"}
-                </Button>
+                <div className="inspector-export-actions">
+                  <Button className="inspector-export" size="sm" onClick={() => onExportAsset(asset)}>
+                    <Download aria-hidden="true" />
+                    Export .{asset.extension || "bin"}
+                  </Button>
+                  {isSpineSkeleton && (
+                    isUltra ? (
+                      <Button
+                        className="inspector-export"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onExportSpinePackage(asset)}
+                      >
+                        <Package aria-hidden="true" />
+                        Spine Package (.zip)
+                      </Button>
+                    ) : (
+                      <Button
+                        className="inspector-export ultra-upsell-btn"
+                        variant="outline"
+                        size="sm"
+                        onClick={onOpenProPlans}
+                      >
+                        <Sparkles aria-hidden="true" />
+                        Spine Package (Pro Ultra)
+                      </Button>
+                    )
+                  )}
+                </div>
               )}
             </section>
 

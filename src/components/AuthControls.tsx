@@ -5,9 +5,10 @@ const ClerkAuthButtons = lazy(() => import("./ClerkAuthButtons"));
 
 interface AuthControlsProps {
   error: string | null;
+  onOpenProPlans: () => void;
 }
 
-export function AuthControls({ error }: AuthControlsProps) {
+export function AuthControls({ error, onOpenProPlans }: AuthControlsProps) {
   if (error) {
     return (
       <details className="auth-setup">
@@ -22,7 +23,7 @@ export function AuthControls({ error }: AuthControlsProps) {
 
   return (
     <Suspense fallback={<span className="auth-loading" aria-label="Loading account controls" />}>
-      <ClerkAuthButtons />
+      <ClerkAuthButtons onOpenProPlans={onOpenProPlans} />
     </Suspense>
   );
 }

@@ -86,11 +86,15 @@ export interface AppState {
   error: AppError | null;
 }
 
+export type PlanTier = "free" | "pro" | "ultra";
+
 export interface AuthState {
   clerkEnabled: boolean;
   isLoaded: boolean;
   isSignedIn: boolean;
   isPaid: boolean;
+  isUltra: boolean;
+  tier: PlanTier;
   userEmail: string | null;
   refreshAccess: (() => Promise<void>) | null;
 }

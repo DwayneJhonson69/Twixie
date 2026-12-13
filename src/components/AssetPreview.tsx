@@ -13,6 +13,8 @@ interface AssetPreviewProps {
   auth: AuthState;
   authError: string | null;
   onOpenTerms: () => void;
+  onOpenProPlans: () => void;
+  onNotify: (message: string, isError?: boolean) => void;
 }
 
 export function AssetPreview({
@@ -21,6 +23,8 @@ export function AssetPreview({
   auth,
   authError,
   onOpenTerms,
+  onOpenProPlans,
+  onNotify,
 }: AssetPreviewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const disposeRef = useRef<(() => void) | null>(null);
@@ -29,6 +33,7 @@ export function AssetPreview({
 
   const isSpineSkeleton = asset.extracted && asset.previewData.kind === "spine-skeleton";
   const spineUnlocked = auth.isLoaded && auth.isSignedIn && auth.isPaid;
+  const isUltra = auth.isLoaded && auth.isSignedIn && auth.isUltra;
   const blockedBySpineGate = isSpineSkeleton && !spineUnlocked;
 
   useEffect(() => {
@@ -50,27 +55,39 @@ export function AssetPreview({
     setError(null);
     host.replaceChildren();
 
+    const previewOptions = {
+      isUltra,
+      onOpenProPlans,
+      onNotify,
+    };
+
     const mount = async () => {
       try {
         const kind = asset.previewData.kind;
         let dispose: () => void;
 
         if (asset.extracted && kind === "texture") {
-          dispose = mountTexturePreview(host, asset);
+          dispose = mountTexturePreview(host, asset, previewOptions);
         } else if (asset.extracted && kind === "mesh") {
           const previewer = await import("../previewers/mesh-preview.js");
           if (!active) return;
-          dispose = previewer.mountMeshPreview(host, asset);
+          dispose = previewer.mountMeshPreview(host, asset, previewOptions);
         } else if (asset.extracted && kind === "material") {
           const previewer = await import("../previewers/mesh-preview.js");
           if (!active) return;
-          dispose = previewer.mountMaterialPreview(host, asset);
+          dispose = previewer.mountMaterialPreview(host, asset, previewOptions);
         } else if (asset.extracted && kind === "audio") {
           dispose = mountAudioPreview(host, asset);
         } else if (asset.extracted && kind === "spine-skeleton") {
           const previewer = await import("../previewers/spine-preview");
           if (!active) return;
-          dispose = await previewer.mountSpinePreview(host, asset, bundleAssets, abortController.signal);
+          dispose = await previewer.mountSpinePreview(
+            host,
+            asset,
+            bundleAssets,
+            abortController.signal,
+            previewOptions,
+          );
         } else if (asset.extracted && kind === "text") {
           dispose = mountTextPreview(host, asset);
         } else {
@@ -99,7 +116,7 @@ export function AssetPreview({
       disposeRef.current = null;
       host.replaceChildren();
     };
-  }, [asset, bundleAssets, blockedBySpineGate]);
+  }, [asset, bundleAssets, blockedBySpineGate, isUltra, onOpenProPlans, onNotify]);
 
   if (blockedBySpineGate) {
     return (
@@ -109,6 +126,7 @@ export function AssetPreview({
           auth={auth}
           authError={authError}
           onOpenTerms={onOpenTerms}
+          onOpenProPlans={onOpenProPlans}
         />
         <div className="preview-mount sr-only" ref={hostRef} aria-hidden="true" />
       </div>

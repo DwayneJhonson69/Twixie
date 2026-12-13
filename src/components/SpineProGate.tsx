@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { CheckCircle2, Clock, Crown, Lock, RefreshCw } from "lucide-react";
+import { CheckCircle2, Clock, Crown, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,7 @@ interface SpineProGateProps {
   auth: AuthState;
   authError: string | null;
   onOpenTerms: () => void;
+  onOpenProPlans: () => void;
 }
 
 const PRO_FEATURES = [
@@ -20,10 +21,16 @@ const PRO_FEATURES = [
   "Animation and skin selectors with multi-page atlas support",
   "Play/pause, timeline scrubbing, and playback speed controls",
   "Debug rendering (bones, regions, meshes, bounds) and fullscreen view",
-  "One-time payment — no recurring subscription",
+  "One-time payment — or upgrade to Pro Ultra ($30/mo) for PNG/WebM/Sprite Sheet capture",
 ];
 
-export function SpineProGate({ assetName, auth, authError, onOpenTerms }: SpineProGateProps) {
+export function SpineProGate({
+  assetName,
+  auth,
+  authError,
+  onOpenTerms,
+  onOpenProPlans,
+}: SpineProGateProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNote, setRefreshNote] = useState<string | null>(null);
   const kofiButtonSrc = `${import.meta.env.BASE_URL}kofi-button.png`;
@@ -136,6 +143,12 @@ export function SpineProGate({ assetName, auth, authError, onOpenTerms }: SpineP
           )}
 
           <div className="pro-gate-footer">
+            <div className="pro-gate-compare-row">
+              <Button variant="outline" size="sm" onClick={onOpenProPlans}>
+                <Sparkles aria-hidden="true" />
+                Compare Pro ({config.proPriceLabel}) &amp; Pro Ultra ({config.proUltraPriceLabel})
+              </Button>
+            </div>
             <p className="pro-timing-note">
               <Clock aria-hidden="true" size={13} />
               <span>Access may take some time to work after payment.</span>

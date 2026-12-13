@@ -1,6 +1,7 @@
 export interface RawConfigEnv {
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
   VITE_KOFI_URL?: string;
+  VITE_KOFI_ULTRA_URL?: string;
 }
 
 export interface AppConfig {
@@ -8,7 +9,9 @@ export interface AppConfig {
   clerkEnabled: boolean;
   clerkKeyError: string | null;
   kofiUrl: string;
+  kofiUltraUrl: string;
   proPriceLabel: string;
+  proUltraPriceLabel: string;
 }
 
 const DEFAULT_KOFI_URL = "https://ko-fi.com/twixies";
@@ -37,12 +40,20 @@ export function resolveConfig(env: RawConfigEnv): AppConfig {
   const rawKofiUrl = env.VITE_KOFI_URL?.trim();
   const kofiUrl = rawKofiUrl && /^https:\/\//i.test(rawKofiUrl) ? rawKofiUrl : DEFAULT_KOFI_URL;
 
+  const rawKofiUltraUrl = env.VITE_KOFI_ULTRA_URL?.trim();
+  const kofiUltraUrl =
+    rawKofiUltraUrl && /^https:\/\//i.test(rawKofiUltraUrl)
+      ? rawKofiUltraUrl
+      : `${kofiUrl.replace(/\/+$/, "")}/tiers`;
+
   return {
     clerkPublishableKey,
     clerkEnabled: clerkKeyError === null,
     clerkKeyError,
     kofiUrl,
+    kofiUltraUrl,
     proPriceLabel: "$4.99",
+    proUltraPriceLabel: "$30/month",
   };
 }
 

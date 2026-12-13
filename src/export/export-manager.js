@@ -91,6 +91,10 @@ export function buildExportZipBytes(assets, workspaceData = null, includeReport 
     files["twixie-extraction-report.json"] = new TextEncoder().encode(JSON.stringify(report, null, 2));
   }
 
+  if (Object.keys(files).length === 0) {
+    throw new Error("No extractable assets or report available to export.");
+  }
+
   return zipSync(files, { level: 6 });
 }
 
@@ -113,7 +117,7 @@ export function downloadSingleAsset(asset) {
   triggerBlobDownload(asset.exportBytes, asset.mimeType, getAssetExportFilename(asset));
 }
 
-export function downloadAssetsZip(assets, workspaceData, archiveName = "qt-viewer-export.zip", includeReport = true) {
+export function downloadAssetsZip(assets, workspaceData, archiveName = "twixie-export.zip", includeReport = true) {
   const zipBytes = buildExportZipBytes(assets, workspaceData, includeReport);
   triggerBlobDownload(zipBytes, "application/zip", archiveName);
   return zipBytes;

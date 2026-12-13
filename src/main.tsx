@@ -12,6 +12,8 @@ const publicAuthState: AuthState = {
   isLoaded: true,
   isSignedIn: false,
   isPaid: false,
+  isUltra: false,
+  tier: "free",
   userEmail: null,
   refreshAccess: null,
 };

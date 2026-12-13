@@ -1,5 +1,15 @@
 import type { RefObject } from "react";
-import { AlertCircle, Archive, Ban, Check, Download, Trash2, Upload } from "lucide-react";
+import {
+  AlertCircle,
+  Archive,
+  Ban,
+  Check,
+  Crown,
+  Download,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -11,17 +21,19 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { AuthControls } from "@/components/AuthControls";
-import type { AppState, ParsedBundle } from "@/types";
+import type { AppState, AuthState, ParsedBundle } from "@/types";
 
 interface AppHeaderProps {
   state: AppState;
   activeBundle: ParsedBundle | null;
+  auth: AuthState;
   authError: string | null;
   selectedCount: number;
   exportableCount: number;
   includeReport: boolean;
   announcement: string;
   announcementIsError: boolean;
+  proPageOpen: boolean;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onOpen: () => void;
   onFilesSelected: (files: FileList) => void;
@@ -31,17 +43,22 @@ interface AppHeaderProps {
   onExportSelected: () => void;
   onExportAll: () => void;
   onIncludeReportChange: (include: boolean) => void;
+  onToggleProPage: () => void;
+  onOpenProPage: () => void;
+  onOpenUltraStudio: () => void;
 }
 
 export function AppHeader({
   state,
   activeBundle,
+  auth,
   authError,
   selectedCount,
   exportableCount,
   includeReport,
   announcement,
   announcementIsError,
+  proPageOpen,
   fileInputRef,
   onOpen,
   onFilesSelected,
@@ -51,6 +68,9 @@ export function AppHeader({
   onExportSelected,
   onExportAll,
   onIncludeReportChange,
+  onToggleProPage,
+  onOpenProPage,
+  onOpenUltraStudio,
 }: AppHeaderProps) {
   const status = state.loading.active
     ? { label: "Loading", className: "status-loading" }
@@ -63,13 +83,22 @@ export function AppHeader({
   return (
     <header className="app-header">
       <div className="brand-group" aria-label="Twixie">
-        <img
-          src={`${import.meta.env.BASE_URL}Glossy%20Twixie%20Cube%20Mascot%20Logo.png`}
-          alt="Twixie"
-          className="brand-logo"
-          width="148"
-          height="42"
-        />
+        <button
+          type="button"
+          className="brand-home-btn"
+          onClick={() => {
+            if (proPageOpen) onToggleProPage();
+          }}
+          aria-label="Twixie workspace"
+        >
+          <img
+            src={`${import.meta.env.BASE_URL}Glossy%20Twixie%20Cube%20Mascot%20Logo.png`}
+            alt="Twixie"
+            className="brand-logo"
+            width="148"
+            height="42"
+          />
+        </button>
         <span className="brand-sub">Unity AssetBundle Studio</span>
       </div>
 
@@ -144,6 +173,18 @@ export function AppHeader({
           <Archive aria-hidden="true" />
           Export ZIP
         </Button>
+        {activeBundle && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="ultra-studio-trigger"
+            onClick={onOpenUltraStudio}
+            title="Bundle Analytics, Multi-Bundle Diff & Batch Exports (Pro Ultra)"
+          >
+            <Sparkles aria-hidden="true" />
+            Ultra Studio
+          </Button>
+        )}
         <label className="report-toggle" htmlFor="include-report">
           <Checkbox
             id="include-report"
@@ -165,16 +206,39 @@ export function AppHeader({
       </div>
 
       <div className="header-account">
-        <AuthControls error={authError} />
+        {!auth.isPaid ? (
+          <Button
+            size="sm"
+            variant={proPageOpen ? "default" : "secondary"}
+            className="header-pro-btn"
+            aria-current={proPageOpen ? "page" : undefined}
+            onClick={onToggleProPage}
+          >
+            <Crown aria-hidden="true" />
+            Pro
+          </Button>
+        ) : !auth.isUltra ? (
+          <Button
+            size="sm"
+            variant={proPageOpen ? "default" : "outline"}
+            className="header-ultra-btn"
+            aria-current={proPageOpen ? "page" : undefined}
+            onClick={onToggleProPage}
+          >
+            <Sparkles aria-hidden="true" />
+            Go Ultra
+          </Button>
+        ) : null}
+        <AuthControls error={authError} onOpenProPlans={onOpenProPage} />
       </div>
 
-      <div className="header-announcement">
+      <div className="header-announcement" data-error={announcementIsError ? "true" : undefined}>
         {announcement && (
           <>
             {announcementIsError
-              ? <AlertCircle aria-hidden="true" size={13} />
-              : <Check aria-hidden="true" size={13} />}
-            {announcement}
+              ? <AlertCircle aria-hidden="true" size={14} />
+              : <Check aria-hidden="true" size={14} />}
+            <span>{announcement}</span>
           </>
         )}
       </div>

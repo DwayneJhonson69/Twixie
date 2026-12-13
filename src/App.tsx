@@ -3,18 +3,22 @@ import {
   AlertCircle,
   Archive,
   Boxes,
+  Crown,
   Eye,
   FileArchive,
   FolderOpen,
   LoaderCircle,
   Search,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { AssetBrowser } from "@/components/AssetBrowser";
 import { AssetPreview } from "@/components/AssetPreview";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ObjectInspector } from "@/components/ObjectInspector";
+import { ProPlansPage } from "@/components/ProPlansPage";
 import { TermsDialog } from "@/components/TermsDialog";
+import { UltraStudioModal } from "@/components/UltraStudioModal";
 import { config } from "@/lib/config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { getActiveBundle, getFilteredAssets, createAppState } from "@/app/state";
 import { BundleLoader } from "@/app/bundle-loader.js";
 import { downloadAssetsZip, downloadSingleAsset, sanitizeFilename } from "@/export/export-manager.js";
+import { downloadSpinePackageZip } from "@/export/ultra-exporters.js";
 import type { AppState, AssetRecord, AuthState, ParsedBundle } from "@/types";
 
 type MobilePanel = "browser" | "preview" | "inspector";
@@ -64,6 +69,13 @@ function makeExportContext(bundle: ParsedBundle) {
   return { bundles: [bundle.bundle], assets: bundle.assets };
 }
 
+function isProHashActive(): boolean {
+  if (typeof window === "undefined") return false;
+  const hash = window.location.hash.toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  return hash === "#pro" || hash === "#/pro" || path.endsWith("/pro");
+}
+
 export default function App({ auth }: { auth: AuthState }) {
   const [state, setState] = useState<AppState>(createAppState);
   const [loader] = useState(() => new BundleLoader());
@@ -71,13 +83,15 @@ export default function App({ auth }: { auth: AuthState }) {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("preview");
   const [draggingFiles, setDraggingFiles] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  const [proPageOpen, setProPageOpen] = useState<boolean>(isProHashActive);
+  const [ultraStudioOpen, setUltraStudioOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [announcementIsError, setAnnouncementIsError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const announcementTimer = useRef<number | null>(null);
 
-  const announce = (message: string, isError = false) => {
+  const announce = useCallback((message: string, isError = false) => {
     if (announcementTimer.current !== null) {
       window.clearTimeout(announcementTimer.current);
     }
@@ -87,7 +101,37 @@ export default function App({ auth }: { auth: AuthState }) {
       setAnnouncement("");
       announcementTimer.current = null;
     }, 5000);
-  };
+  }, []);
+
+  const openProPage = useCallback(() => {
+    setProPageOpen(true);
+    if (typeof window !== "undefined" && window.location.hash !== "#pro") {
+      window.history.pushState(null, "", "#pro");
+    }
+  }, []);
+
+  const closeProPage = useCallback(() => {
+    setProPageOpen(false);
+    if (typeof window !== "undefined" && window.location.hash === "#pro") {
+      const cleanUrl = `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, "", cleanUrl);
+    }
+  }, []);
+
+  const toggleProPage = useCallback(() => {
+    if (proPageOpen) closeProPage();
+    else openProPage();
+  }, [proPageOpen, closeProPage, openProPage]);
+
+  useEffect(() => {
+    const syncFromHash = () => setProPageOpen(isProHashActive());
+    window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("popstate", syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("popstate", syncFromHash);
+    };
+  }, []);
 
   const activeBundle = getActiveBundle(state);
   const selectedAsset = activeBundle?.assetsById.get(state.selectedAssetId ?? "") ?? null;
@@ -100,6 +144,7 @@ export default function App({ auth }: { auth: AuthState }) {
   const exportableCount = activeBundle?.assets.filter((asset) => asset.extracted).length ?? 0;
 
   const loadSingleBundleFile = useCallback(async (file: File) => {
+    setProPageOpen(false);
     setState((previous) => ({
       ...previous,
       error: null,
@@ -154,7 +199,7 @@ export default function App({ auth }: { auth: AuthState }) {
         !cancelled,
       );
     }
-  }, [loader]);
+  }, [loader, announce]);
 
   const handleFiles = useCallback(async (files: ArrayLike<File>) => {
     for (const file of Array.from(files)) {
@@ -254,6 +299,20 @@ export default function App({ auth }: { auth: AuthState }) {
     }
   };
 
+  const exportSpinePackage = (asset: AssetRecord) => {
+    if (!activeBundle) return;
+    if (!auth.isUltra) {
+      openProPage();
+      return;
+    }
+    try {
+      downloadSpinePackageZip(asset, activeBundle.assets);
+      announce(`Exported Spine package ZIP for ${asset.name}.`);
+    } catch (error) {
+      announce(`Spine package export failed: ${getErrorMessage(error)}`, true);
+    }
+  };
+
   const exportSelected = () => {
     if (!activeBundle) return;
     const targets = activeBundle.assets.filter((asset) => state.checkedAssetIds.has(asset.id));
@@ -298,6 +357,7 @@ export default function App({ auth }: { auth: AuthState }) {
 
   const clearWorkspace = () => {
     loader.cancel();
+    setUltraStudioOpen(false);
     setState(createAppState());
     setMobilePanel("browser");
     announce("Workspace cleared.");
@@ -305,28 +365,47 @@ export default function App({ auth }: { auth: AuthState }) {
 
   const selectBundle = (index: number) => {
     const bundle = state.bundles[index];
+    const defaultAsset =
+      bundle?.assets.find((asset) => asset.extracted && asset.previewData.kind === "spine-skeleton") ??
+      bundle?.assets[0] ??
+      null;
     setState((previous) => ({
       ...previous,
       activeBundleIdx: index,
-      selectedAssetId: bundle?.assets[0]?.id ?? null,
+      selectedAssetId: defaultAsset?.id ?? null,
       checkedAssetIds: new Set<string>(),
+      filters: { query: "", serializedFile: "all", status: "all", category: "All" },
       visibleLimit: 250,
     }));
+  };
+
+  const jumpToBundleAsset = (bundleIdx: number, assetId: string) => {
+    setProPageOpen(false);
+    setState((previous) => ({
+      ...previous,
+      activeBundleIdx: bundleIdx,
+      selectedAssetId: assetId,
+      filters: { query: "", serializedFile: "all", status: "all", category: "All" },
+      visibleLimit: 250,
+    }));
+    setMobilePanel("preview");
   };
 
   const activeStageIndex = loadingStages.findIndex(([stage]) => stage === state.loading.stage);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-view={proPageOpen ? "pro" : "workspace"}>
       <AppHeader
         state={state}
         activeBundle={activeBundle}
+        auth={auth}
         authError={config.clerkKeyError}
         selectedCount={selectedCount}
         exportableCount={exportableCount}
         includeReport={includeReport}
         announcement={announcement}
         announcementIsError={announcementIsError}
+        proPageOpen={proPageOpen}
         fileInputRef={fileInputRef}
         onOpen={() => fileInputRef.current?.click()}
         onFilesSelected={(files) => void handleFiles(files)}
@@ -336,174 +415,201 @@ export default function App({ auth }: { auth: AuthState }) {
         onExportSelected={exportSelected}
         onExportAll={exportAll}
         onIncludeReportChange={setIncludeReport}
+        onToggleProPage={toggleProPage}
+        onOpenProPage={openProPage}
+        onOpenUltraStudio={() => setUltraStudioOpen(true)}
       />
 
-      <main id="workspace-grid">
-        <AssetBrowser
-          state={state}
-          bundle={activeBundle}
-          filteredAssets={filteredAssets}
-          visibleAssets={visibleAssets}
-          mobileActive={mobilePanel === "browser"}
-          onSearch={(query) => updateFilters({ query })}
-          onSerializedFileChange={(serializedFile) => updateFilters({ serializedFile })}
-          onStatusChange={(status) => updateFilters({ status })}
-          onCategoryChange={(category) => updateFilters({ category })}
-          onSelectAsset={selectAsset}
-          onToggleAsset={toggleAsset}
-          onToggleFiltered={toggleFilteredAssets}
-          onShowMore={() => setState((previous) => ({ ...previous, visibleLimit: previous.visibleLimit + 250 }))}
+      {proPageOpen ? (
+        <ProPlansPage
+          auth={auth}
+          authError={config.clerkKeyError}
+          onBack={closeProPage}
+          onOpenTerms={() => setTermsOpen(true)}
         />
-
-        <section
-          id="preview-pane"
-          className="workspace-pane preview-pane"
-          data-mobile-active={mobilePanel === "preview"}
-          aria-label="Asset Preview"
-          tabIndex={-1}
-        >
-          <div className="preview-context">
-            <div className="preview-context-title">
-              <Eye aria-hidden="true" size={15} />
-              <span>{selectedAsset?.name ?? "Preview"}</span>
-            </div>
-            {selectedAsset && (
-              <Badge variant="outline">{selectedAsset.className}</Badge>
-            )}
-          </div>
-          {state.loading.active ? (
-            <div className="center-state">
-              <Card className="state-card loading-card">
-                <CardHeader>
-                  <div className="state-icon"><LoaderCircle className="animate-spin" aria-hidden="true" /></div>
-                  <CardTitle>Processing AssetBundle</CardTitle>
-                  <CardDescription>{state.loading.detail || state.loading.stage || "Preparing parser"}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Progress value={Math.max(0, Math.min(100, state.loading.percent))} aria-label="Bundle parsing progress" />
-                  <ol className="stage-list">
-                    {loadingStages.map(([stage, label], index) => (
-                      <li
-                        key={stage}
-                        className={index < activeStageIndex ? "is-done" : index === activeStageIndex ? "is-active" : ""}
-                      >
-                        {label}
-                      </li>
-                    ))}
-                  </ol>
-                </CardContent>
-              </Card>
-            </div>
-          ) : state.error ? (
-            <div className="center-state">
-              <Card className="state-card error-card" role="alert">
-                <CardHeader>
-                  <div className="state-icon state-icon-error"><AlertCircle aria-hidden="true" /></div>
-                  <CardTitle>{state.error.title}</CardTitle>
-                  <CardDescription>{state.error.message}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button variant="outline" onClick={() => setState((previous) => ({ ...previous, error: null }))}>
-                    Dismiss
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          ) : selectedAsset ? (
-            <AssetPreview
-              asset={selectedAsset}
-              bundleAssets={activeBundle?.assets ?? []}
-              auth={auth}
-              authError={config.clerkKeyError}
-              onOpenTerms={() => setTermsOpen(true)}
+      ) : (
+        <>
+          <main id="workspace-grid">
+            <AssetBrowser
+              state={state}
+              bundle={activeBundle}
+              filteredAssets={filteredAssets}
+              visibleAssets={visibleAssets}
+              mobileActive={mobilePanel === "browser"}
+              onSearch={(query) => updateFilters({ query })}
+              onSerializedFileChange={(serializedFile) => updateFilters({ serializedFile })}
+              onStatusChange={(status) => updateFilters({ status })}
+              onCategoryChange={(category) => updateFilters({ category })}
+              onSelectAsset={selectAsset}
+              onToggleAsset={toggleAsset}
+              onToggleFiltered={toggleFilteredAssets}
+              onShowMore={() => setState((previous) => ({ ...previous, visibleLimit: previous.visibleLimit + 250 }))}
             />
-          ) : activeBundle ? (
-            <div className="center-state">
-              <div className="pane-empty preview-empty">
-                <Search aria-hidden="true" size={24} />
-                <h2>Select an asset to preview</h2>
-                <p>Choose an object in the browser to inspect its image, mesh, audio, text, or metadata.</p>
-                <Button variant="outline" onClick={() => setMobilePanel("browser")}>
-                  Browse assets
-                </Button>
+
+            <section
+              id="preview-pane"
+              className="workspace-pane preview-pane"
+              data-mobile-active={mobilePanel === "preview"}
+              aria-label="Asset Preview"
+              tabIndex={-1}
+            >
+              <div className="preview-context">
+                <div className="preview-context-title">
+                  <Eye aria-hidden="true" size={15} />
+                  <span>{selectedAsset?.name ?? "Preview"}</span>
+                </div>
+                {selectedAsset && (
+                  <Badge variant="outline">{selectedAsset.className}</Badge>
+                )}
               </div>
-            </div>
-          ) : (
-            <div className="center-state">
-              <Card className="state-card welcome-card">
-                <CardHeader>
-                  <div className="welcome-mark">
-                    <img
-                      src={`${import.meta.env.BASE_URL}Glossy%20Twixie%20Cube%20Mascot%20Logo.png`}
-                      alt=""
-                    />
+              {state.loading.active ? (
+                <div className="center-state">
+                  <Card className="state-card loading-card">
+                    <CardHeader>
+                      <div className="state-icon"><LoaderCircle className="animate-spin" aria-hidden="true" /></div>
+                      <CardTitle>Processing AssetBundle</CardTitle>
+                      <CardDescription>{state.loading.detail || state.loading.stage || "Preparing parser"}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Progress value={Math.max(0, Math.min(100, state.loading.percent))} aria-label="Bundle parsing progress" />
+                      <ol className="stage-list">
+                        {loadingStages.map(([stage, label], index) => (
+                          <li
+                            key={stage}
+                            className={index < activeStageIndex ? "is-done" : index === activeStageIndex ? "is-active" : ""}
+                          >
+                            {label}
+                          </li>
+                        ))}
+                      </ol>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : state.error ? (
+                <div className="center-state">
+                  <Card className="state-card error-card" role="alert">
+                    <CardHeader>
+                      <div className="state-icon state-icon-error"><AlertCircle aria-hidden="true" /></div>
+                      <CardTitle>{state.error.title}</CardTitle>
+                      <CardDescription>{state.error.message}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Button variant="outline" onClick={() => setState((previous) => ({ ...previous, error: null }))}>
+                        Dismiss
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              ) : selectedAsset ? (
+                <AssetPreview
+                  asset={selectedAsset}
+                  bundleAssets={activeBundle?.assets ?? []}
+                  auth={auth}
+                  authError={config.clerkKeyError}
+                  onOpenTerms={() => setTermsOpen(true)}
+                  onOpenProPlans={openProPage}
+                  onNotify={announce}
+                />
+              ) : activeBundle ? (
+                <div className="center-state">
+                  <div className="pane-empty preview-empty">
+                    <Search aria-hidden="true" size={24} />
+                    <h2>Select an asset to preview</h2>
+                    <p>Choose an object in the browser to inspect its image, mesh, audio, text, or metadata.</p>
+                    <Button variant="outline" onClick={() => setMobilePanel("browser")}>
+                      Browse assets
+                    </Button>
                   </div>
-                  <CardTitle>Explore a Unity bundle</CardTitle>
-                  <CardDescription>
-                    Open a local .unity3d, .bundle, or .assets file to inspect its contents.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button onClick={() => fileInputRef.current?.click()}>
-                    <FolderOpen aria-hidden="true" />
-                    Choose local files
-                  </Button>
-                  <ul className="capability-list">
-                    <li><Boxes aria-hidden="true" /><span>Browse extracted objects and metadata</span></li>
-                    <li><Archive aria-hidden="true" /><span>Preview supported textures, meshes, audio, and text</span></li>
-                    <li><ShieldCheck aria-hidden="true" /><span>Parsing stays on this device. Files are not uploaded.</span></li>
-                  </ul>
-                  <p className="drop-hint">
-                    You can also drop bundle files anywhere in this window.{" "}
-                    <button type="button" className="terms-link-btn" onClick={() => setTermsOpen(true)}>
-                      Terms and Conditions
-                    </button>
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-        </section>
+                </div>
+              ) : (
+                <div className="center-state">
+                  <Card className="state-card welcome-card">
+                    <CardHeader>
+                      <div className="welcome-mark">
+                        <img
+                          src={`${import.meta.env.BASE_URL}Glossy%20Twixie%20Cube%20Mascot%20Logo.png`}
+                          alt=""
+                        />
+                      </div>
+                      <CardTitle>Explore a Unity bundle</CardTitle>
+                      <CardDescription>
+                        Open a local .unity3d, .bundle, or .assets file to inspect its contents.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="welcome-actions">
+                        <Button onClick={() => fileInputRef.current?.click()}>
+                          <FolderOpen aria-hidden="true" />
+                          Choose local files
+                        </Button>
+                        {!auth.isUltra && (
+                          <Button variant="outline" onClick={openProPage}>
+                            {auth.isPaid ? <Sparkles aria-hidden="true" /> : <Crown aria-hidden="true" />}
+                            {auth.isPaid ? "Explore Pro Ultra" : "Twixie Pro & Ultra"}
+                          </Button>
+                        )}
+                      </div>
+                      <ul className="capability-list">
+                        <li><Boxes aria-hidden="true" /><span>Browse extracted objects and metadata</span></li>
+                        <li><Archive aria-hidden="true" /><span>Preview supported textures, meshes, audio, and text</span></li>
+                        <li><ShieldCheck aria-hidden="true" /><span>Parsing stays on this device. Files are not uploaded.</span></li>
+                      </ul>
+                      <p className="drop-hint">
+                        You can also drop bundle files anywhere in this window.{" "}
+                        <button type="button" className="terms-link-btn" onClick={() => setTermsOpen(true)}>
+                          Terms and Conditions
+                        </button>
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </section>
 
-        <ObjectInspector
-          asset={selectedAsset}
-          bundle={activeBundle?.bundle ?? null}
-          formatBytes={formatBytes}
-          onSelectDependency={selectDependency}
-          onExportAsset={exportAsset}
-          mobileActive={mobilePanel === "inspector"}
-        />
-      </main>
+            <ObjectInspector
+              asset={selectedAsset}
+              bundle={activeBundle?.bundle ?? null}
+              isUltra={auth.isLoaded && auth.isSignedIn && auth.isUltra}
+              formatBytes={formatBytes}
+              onSelectDependency={selectDependency}
+              onExportAsset={exportAsset}
+              onExportSpinePackage={exportSpinePackage}
+              onOpenProPlans={openProPage}
+              mobileActive={mobilePanel === "inspector"}
+            />
+          </main>
 
-      <nav className="mobile-navigation" aria-label="Workspace panels">
-        <Button
-          variant={mobilePanel === "browser" ? "secondary" : "ghost"}
-          size="sm"
-          aria-current={mobilePanel === "browser" ? "page" : undefined}
-          onClick={() => setMobilePanel("browser")}
-        >
-          <FileArchive aria-hidden="true" />
-          Browse
-        </Button>
-        <Button
-          variant={mobilePanel === "preview" ? "secondary" : "ghost"}
-          size="sm"
-          aria-current={mobilePanel === "preview" ? "page" : undefined}
-          onClick={() => setMobilePanel("preview")}
-        >
-          <Eye aria-hidden="true" />
-          Preview
-        </Button>
-        <Button
-          variant={mobilePanel === "inspector" ? "secondary" : "ghost"}
-          size="sm"
-          aria-current={mobilePanel === "inspector" ? "page" : undefined}
-          onClick={() => setMobilePanel("inspector")}
-        >
-          <Boxes aria-hidden="true" />
-          Inspect
-        </Button>
-      </nav>
+          <nav className="mobile-navigation" aria-label="Workspace panels">
+            <Button
+              variant={mobilePanel === "browser" ? "secondary" : "ghost"}
+              size="sm"
+              aria-current={mobilePanel === "browser" ? "page" : undefined}
+              onClick={() => setMobilePanel("browser")}
+            >
+              <FileArchive aria-hidden="true" />
+              Browse
+            </Button>
+            <Button
+              variant={mobilePanel === "preview" ? "secondary" : "ghost"}
+              size="sm"
+              aria-current={mobilePanel === "preview" ? "page" : undefined}
+              onClick={() => setMobilePanel("preview")}
+            >
+              <Eye aria-hidden="true" />
+              Preview
+            </Button>
+            <Button
+              variant={mobilePanel === "inspector" ? "secondary" : "ghost"}
+              size="sm"
+              aria-current={mobilePanel === "inspector" ? "page" : undefined}
+              onClick={() => setMobilePanel("inspector")}
+            >
+              <Boxes aria-hidden="true" />
+              Inspect
+            </Button>
+          </nav>
+        </>
+      )}
 
       {draggingFiles && (
         <div className="drop-overlay" aria-live="polite">
@@ -513,6 +619,18 @@ export default function App({ auth }: { auth: AuthState }) {
           </div>
         </div>
       )}
+      <UltraStudioModal
+        open={ultraStudioOpen}
+        auth={auth}
+        bundles={state.bundles}
+        activeBundleIdx={state.activeBundleIdx}
+        formatBytes={formatBytes}
+        onClose={() => setUltraStudioOpen(false)}
+        onOpenProPlans={openProPage}
+        onOpenFiles={() => fileInputRef.current?.click()}
+        onJumpToAsset={jumpToBundleAsset}
+        onNotify={announce}
+      />
       <TermsDialog open={termsOpen} onClose={() => setTermsOpen(false)} />
       <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
     </div>

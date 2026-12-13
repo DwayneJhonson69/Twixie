@@ -43,28 +43,34 @@ export function TermsDialog({ open, onClose }: TermsDialogProps) {
 
         <div className="terms-dialog-body">
           <section>
-            <h3>1. Pro Animation Viewer Access</h3>
+            <h3>1. Pro &amp; Pro Ultra Access</h3>
             <p>
-              The Spine animation viewer is a paid Pro feature unlocked with a one-time {config.proPriceLabel} USD
-              payment via Ko-fi (<a href={config.kofiUrl} target="_blank" rel="noopener noreferrer">{config.kofiUrl}</a>).
-              You must create and sign in to an account before paying or playing animations so access can be linked to
-              your account metadata.
+              <strong>Twixie Pro</strong> unlocks the interactive Spine animation viewer with a one-time{" "}
+              {config.proPriceLabel} USD payment via Ko-fi (
+              <a href={config.kofiUrl} target="_blank" rel="noopener noreferrer">{config.kofiUrl}</a>).{" "}
+              <strong>Twixie Pro Ultra</strong> ({config.proUltraPriceLabel} USD recurring membership via{" "}
+              <a href={config.kofiUltraUrl} target="_blank" rel="noopener noreferrer">{config.kofiUltraUrl}</a>)
+              includes everything in Pro plus Spine Studio PNG/WebM/Sprite Sheet capture, Spine Package &amp; batch
+              exporters, Multi-Bundle Diff &amp; Analytics, 3D GLB export &amp; studio shading, and Texture channel
+              inspection. You must create and sign in to an account before paying so access can be linked to your
+              account metadata.
             </p>
           </section>
 
           <section>
-            <h3>2. Activation Time</h3>
+            <h3>2. Activation Time &amp; Subscriptions</h3>
             <p>
               Access is not guaranteed to be instant and may take some time to activate after your payment is completed
               while your account status is updated. You can use the Refresh access button once your payment has been
-              processed.
+              processed. Pro Ultra monthly memberships are billed and managed through Ko-fi and can be cancelled
+              anytime via your Ko-fi account.
             </p>
           </section>
 
           <section>
             <h3>3. Service Availability and No Liability</h3>
             <p>
-              Twixie and the Pro animation viewer are provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo;
+              Twixie, Twixie Pro, and Twixie Pro Ultra are provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo;
               basis. The operator reserves the right to modify, suspend, discontinue, or turn off the service or any
               feature at any time without prior notice. The operator has no obligation or liability to keep Twixie, its
               hosting, or any paid feature running forever or with uninterrupted availability, and makes no warranties of
