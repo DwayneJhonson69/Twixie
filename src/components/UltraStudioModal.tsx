@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { config } from "@/lib/config";
 import {
   analyzeBundle,
   buildBundleAuditCsv,
@@ -273,7 +274,9 @@ export function UltraStudioModal({
               <div className="state-icon ultra-locked-icon">
                 <Lock aria-hidden="true" size={20} />
               </div>
-              <h3>Unlock Ultra Studio ($30/month)</h3>
+              <h3>
+                Unlock Ultra Studio (<s className="price-original-inline">$30</s> {config.proUltraPriceLabel})
+              </h3>
               <p>
                 Analyze bundle storage breakdowns, diff two Unity AssetBundles across patches, batch export complete
                 Spine packages, and export unified multi-bundle ZIP archives locally in your browser.
@@ -310,7 +313,7 @@ export function UltraStudioModal({
                 }}
               >
                 <Sparkles aria-hidden="true" />
-                View Pro Ultra Plans ($30/month)
+                View Pro Ultra Plans ({config.proUltraPriceLabel})
               </Button>
               <Button variant="outline" onClick={onClose}>
                 Close
