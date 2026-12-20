@@ -144,7 +144,7 @@ export function ProPlansPage({ auth, authError, onBack, onOpenTerms }: ProPlansP
             </Badge>
             <Badge variant="secondary" className="ultra-account-badge">
               <Sparkles aria-hidden="true" size={12} />
-              Pro Ultra — Limited Discount ($25/mo)
+              New: Pro Ultra
             </Badge>
           </div>
           <h1>Upgrade your Unity AssetBundle studio</h1>
@@ -286,15 +286,13 @@ export function ProPlansPage({ auth, authError, onBack, onOpenTerms }: ProPlansP
                   Pro Ultra
                 </Badge>
                 <Badge variant="outline" className="ultra-pill-highlight">
-                  {auth.isUltra ? "Active" : "Save $5/mo"}
+                  {auth.isUltra ? "Active" : "Studio Suite"}
                 </Badge>
               </div>
               <CardTitle>Twixie Pro Ultra</CardTitle>
               <div className="pro-tier-price">
-                <s className="price-original" aria-label={`Original price ${config.proUltraOriginalPriceLabel}`}>$30</s>
-                <span className="price-amount">$25</span>
+                <span className="price-amount">$35</span>
                 <span className="price-cadence">/ month</span>
-                <Badge variant="outline" className="price-discount-badge">Discount</Badge>
               </div>
               <CardDescription>
                 Complete studio toolkit for Spine production exports, multi-bundle patch diffing, GLB meshes, and texture channels.
@@ -348,9 +346,7 @@ export function ProPlansPage({ auth, authError, onBack, onOpenTerms }: ProPlansP
                   <th scope="col">Capability</th>
                   <th scope="col">Free</th>
                   <th scope="col">Pro ($4.99)</th>
-                  <th scope="col" className="col-ultra-head">
-                    Pro Ultra (<s className="price-original-inline">$30</s> $25/mo)
-                  </th>
+                  <th scope="col" className="col-ultra-head">Pro Ultra ($35/mo)</th>
                 </tr>
               </thead>
               <tbody>

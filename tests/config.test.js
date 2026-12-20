@@ -14,8 +14,7 @@ test("resolveConfig validates NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and Ko-fi URLs",
   assert.equal(validConfig.kofiUrl, "https://ko-fi.com/twixies");
   assert.equal(validConfig.kofiUltraUrl, "https://ko-fi.com/twixies/tiers");
   assert.equal(validConfig.proPriceLabel, "$4.99");
-  assert.equal(validConfig.proUltraPriceLabel, "$25/month");
-  assert.equal(validConfig.proUltraOriginalPriceLabel, "$30/month");
+  assert.equal(validConfig.proUltraPriceLabel, "$35/month");
 
   const customUltraConfig = resolveConfig({
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_vercel123",

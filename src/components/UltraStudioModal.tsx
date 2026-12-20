@@ -274,9 +274,7 @@ export function UltraStudioModal({
               <div className="state-icon ultra-locked-icon">
                 <Lock aria-hidden="true" size={20} />
               </div>
-              <h3>
-                Unlock Ultra Studio (<s className="price-original-inline">$30</s> {config.proUltraPriceLabel})
-              </h3>
+              <h3>Unlock Ultra Studio ({config.proUltraPriceLabel})</h3>
               <p>
                 Analyze bundle storage breakdowns, diff two Unity AssetBundles across patches, batch export complete
                 Spine packages, and export unified multi-bundle ZIP archives locally in your browser.

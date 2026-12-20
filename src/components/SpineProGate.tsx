@@ -21,7 +21,7 @@ const PRO_FEATURES = [
   "Animation and skin selectors with multi-page atlas support",
   "Play/pause, timeline scrubbing, and playback speed controls",
   "Debug rendering (bones, regions, meshes, bounds) and fullscreen view",
-  `One-time payment — or upgrade to Pro Ultra (${config.proUltraPriceLabel}, discounted from $30) for PNG/WebM/Sprite Sheet capture`,
+  `One-time payment — or upgrade to Pro Ultra (${config.proUltraPriceLabel}) for PNG/WebM/Sprite Sheet capture`,
 ];
 
 export function SpineProGate({

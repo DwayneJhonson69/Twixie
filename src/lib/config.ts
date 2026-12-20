@@ -12,7 +12,6 @@ export interface AppConfig {
   kofiUltraUrl: string;
   proPriceLabel: string;
   proUltraPriceLabel: string;
-  proUltraOriginalPriceLabel: string;
 }
 
 const DEFAULT_KOFI_URL = "https://ko-fi.com/twixies";
@@ -54,8 +53,7 @@ export function resolveConfig(env: RawConfigEnv): AppConfig {
     kofiUrl,
     kofiUltraUrl,
     proPriceLabel: "$4.99",
-    proUltraPriceLabel: "$25/month",
-    proUltraOriginalPriceLabel: "$30/month",
+    proUltraPriceLabel: "$35/month",
   };
 }
 

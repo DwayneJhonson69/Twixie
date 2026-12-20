@@ -53,8 +53,8 @@
 ## Important rules
 
 - Preserve existing functionality and inspect the current implementation before changing parser behavior.
-- Standard asset inspection, non-Spine previews, and raw exports must remain public; Clerk sign-in plus `publicMetadata.paid === true` unlocks Twixie Pro (Spine animation viewer), and `publicMetadata.ultra === true` (or `plan: "ultra"`) unlocks Twixie Pro Ultra ($25/month, discounted from $30/month: Spine Studio PNG/WebM/Sprite Sheet capture, Spine Package & batch exporters, Multi-Bundle Diff & Analytics, 3D GLB/studio shading, and Texture channel/pixel inspection).
-- Non-Pro users have an explicit Pro button in the header and a dedicated Pro & Pro Ultra plans page (`#pro`) comparing Free, Pro ($4.99 one-time), and Pro Ultra ($25/month, discounted from $30/month).
+- Standard asset inspection, non-Spine previews, and raw exports must remain public; Clerk sign-in plus `publicMetadata.paid === true` unlocks Twixie Pro (Spine animation viewer), and `publicMetadata.ultra === true` (or `plan: "ultra"`) unlocks Twixie Pro Ultra ($35/month: Spine Studio PNG/WebM/Sprite Sheet capture, Spine Package & batch exporters, Multi-Bundle Diff & Analytics, 3D GLB/studio shading, and Texture channel/pixel inspection).
+- Non-Pro users have an explicit Pro button in the header and a dedicated Pro & Pro Ultra plans page (`#pro`) comparing Free, Pro ($4.99 one-time), and Pro Ultra ($35/month).
 - Never add Clerk secret keys to source code, `VITE_` variables, or committed files.
 - Keep GitHub Pages and Vercel compatibility. Use `/` for Vercel/custom domains and `/<repository-name>/` for project Pages.
 - Update this file when the architecture or development conventions materially change.
